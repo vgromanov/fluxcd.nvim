@@ -1,0 +1,21 @@
+# Neovim
+.DS_Store
+*.log
+
+# Lua
+luac.out
+
+# Editor directories and files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+Thumbs.db
+ehthumbs.db
+
+# Test files
+test_*.yaml
+test_*.yml

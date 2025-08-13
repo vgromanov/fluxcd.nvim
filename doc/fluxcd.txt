@@ -1,0 +1,211 @@
+*fluxcd.txt*                FluxCD Neovim Plugin                    *fluxcd*
+
+Author: FluxCD Neovim Plugin Contributors
+License: MIT
+
+==============================================================================
+CONTENTS                                                     *fluxcd-contents*
+
+1. Introduction ........................... |fluxcd-introduction|
+2. Requirements ........................... |fluxcd-requirements|
+3. Installation ........................... |fluxcd-installation|
+4. Configuration .......................... |fluxcd-configuration|
+5. Usage .................................. |fluxcd-usage|
+6. Commands ............................... |fluxcd-commands|
+7. Functions .............................. |fluxcd-functions|
+8. Troubleshooting ........................ |fluxcd-troubleshooting|
+
+==============================================================================
+1. INTRODUCTION                                          *fluxcd-introduction*
+
+fluxcd.nvim is a Neovim plugin for FluxCD Kustomization manifest management 
+and dry-run rendering. It provides seamless integration with FluxCD CLI to 
+render Kustomization manifests in dry-run mode directly within Neovim.
+
+Features:~
+- Auto-detection of FluxCD Kustomization manifests
+- Dry-run rendering using flux CLI
+- File-specific kustomization path management
+- Persistent storage across sessions
+- Telescope integration for directory selection
+- Smart window management
+
+==============================================================================
+2. REQUIREMENTS                                          *fluxcd-requirements*
+
+- Neovim 0.8+
+- FluxCD CLI (https://fluxcd.io/flux/installation/)
+- plenary.nvim (https://github.com/nvim-lua/plenary.nvim)
+- telescope.nvim (https://github.com/nvim-telescope/telescope.nvim)
+
+==============================================================================
+3. INSTALLATION                                          *fluxcd-installation*
+
+Using lazy.nvim:~
+>lua
+    {
+      'vgromanov/fluxcd.nvim',
+      dependencies = {
+        'nvim-lua/plenary.nvim',
+        'nvim-telescope/telescope.nvim',
+      },
+      ft = 'yaml',
+      config = function()
+        require('fluxcd').setup()
+      end,
+    }
+<
+
+Using packer.nvim:~
+>lua
+    use {
+      'vgromanov/fluxcd.nvim',
+      requires = {
+        'nvim-lua/plenary.nvim',
+        'nvim-telescope/telescope.nvim',
+      },
+      ft = 'yaml',
+      config = function()
+        require('fluxcd').setup()
+      end,
+    }
+<
+
+==============================================================================
+4. CONFIGURATION                                        *fluxcd-configuration*
+
+Setup function:~
+>lua
+    require('fluxcd').setup({
+      flux_cmd = 'flux', -- FluxCD CLI command (default: 'flux')
+    })
+<
+
+Default keymaps:~
+>lua
+    vim.keymap.set('n', '<leader>fd', '<cmd>FluxcdDryRun<CR>', 
+                   { desc = 'FluxCD dry-run' })
+    vim.keymap.set('n', '<leader>fp', '<cmd>FluxcdSetPath<CR>', 
+                   { desc = 'Set FluxCD path' })
+    vim.keymap.set('n', '<leader>fs', '<cmd>FluxcdStatus<CR>', 
+                   { desc = 'FluxCD status' })
+<
+
+==============================================================================
+5. USAGE                                                        *fluxcd-usage*
+
+Basic workflow:~
+
+1. Open a FluxCD Kustomization YAML file
+2. Press `<leader>fd` to run dry-run
+3. If kustomization path is not set, Telescope picker will open
+4. Select directory and dry-run will proceed automatically
+5. View rendered manifests in split window
+
+Supported manifest format:~
+>yaml
+    apiVersion: kustomize.toolkit.fluxcd.io/v1beta2
+    kind: Kustomization
+    metadata:
+      name: my-app
+    spec:
+      interval: 1m
+      path: "./apps"
+      sourceRef:
+        kind: GitRepository
+        name: my-repo
+<
+
+The plugin supports all FluxCD API versions:
+- kustomize.toolkit.fluxcd.io/v1
+- kustomize.toolkit.fluxcd.io/v1beta1
+- kustomize.toolkit.fluxcd.io/v1beta2
+
+==============================================================================
+6. COMMANDS                                                  *fluxcd-commands*
+
+                                                           *:FluxcdDryRun*
+:FluxcdDryRun           Run FluxCD dry-run for current kustomization.
+                        If kustomization path is not set, opens directory
+                        picker and continues with dry-run after selection.
+
+                                                           *:FluxcdSetPath*
+:FluxcdSetPath          Set or change kustomization path for current file
+                        using Telescope directory picker.
+
+                                                           *:FluxcdStatus*
+:FluxcdStatus           Show plugin status and debug information including:
+                        - Current file detection status
+                        - Kustomization name and path
+                        - Storage file information
+                        - Debug details
+
+==============================================================================
+7. FUNCTIONS                                                *fluxcd-functions*
+
+fluxcd.setup({opts})                                          *fluxcd.setup()*
+    Setup function to initialize the plugin.
+    
+    Parameters:~
+        {opts} (table|nil) Configuration options:
+            - flux_cmd (string): FluxCD CLI command (default: 'flux')
+
+fluxcd.is_fluxcd_kustomization()                  *fluxcd.is_fluxcd_kustomization()*
+    Check if current buffer contains a FluxCD Kustomization manifest.
+    
+    Returns:~
+        (boolean) true if current file is FluxCD Kustomization
+
+fluxcd.get_kustomization_name()                    *fluxcd.get_kustomization_name()*
+    Extract metadata.name from current FluxCD Kustomization manifest.
+    
+    Returns:~
+        (string|nil) Kustomization name or nil if not found
+
+fluxcd.select_kustomization_path({callback})      *fluxcd.select_kustomization_path()*
+    Open Telescope directory picker to select kustomization path.
+    
+    Parameters:~
+        {callback} (function|nil) Optional callback to execute after selection
+
+fluxcd.dry_run()                                              *fluxcd.dry_run()*
+    Execute FluxCD dry-run for current kustomization. If path is not set,
+    automatically opens directory picker and continues with dry-run.
+
+fluxcd.show_status()                                        *fluxcd.show_status()*
+    Show plugin status and debug information in a new buffer.
+
+==============================================================================
+8. TROUBLESHOOTING                                    *fluxcd-troubleshooting*
+
+FluxCD CLI not found:~
+Ensure FluxCD CLI is installed and available in PATH:
+>bash
+    # Install FluxCD CLI
+    curl -s https://fluxcd.io/install.sh | sudo bash
+    
+    # Verify installation
+    flux version
+<
+
+Plugin not detecting manifests:~
+- Ensure file has .yaml or .yml extension
+- Check apiVersion format: kustomize.toolkit.fluxcd.io/v*
+- Verify kind field is set to "Kustomization"
+- Use :FluxcdStatus to see detection details
+
+Storage issues:~
+Plugin stores kustomization paths in:
+- Linux/macOS: ~/.local/share/nvim/fluxcd_paths.json
+- Windows: %LOCALAPPDATA%\nvim-data\fluxcd_paths.json
+
+Check file permissions and disk space if storage fails.
+
+Window management issues:~
+The plugin tries to preserve your layout by:
+- Finding main editor window (skipping neo-tree, terminals)
+- Creating splits from appropriate windows
+- Falling back to new tab if needed
+
+==============================================================================
+vim:tw=78:ts=8:ft=help:norl:
